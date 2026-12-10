@@ -39,6 +39,33 @@ docker compose logs -f hema-price-watcher
 
 Open `http://SERVER-IP:8080`. The compose file also binds locally to the OMV host; use `ssh -L 8080:127.0.0.1:8080 user@server-ip` and open `http://127.0.0.1:8080` if no direct LAN binding is desired.
 
+## Deploy on OpenMediaVault from GHCR
+
+Create a directory and `.env` on the OMV host:
+
+```bash
+mkdir -p /srv/dev-disk-by-label-docker/hema-watch
+cd /srv/dev-disk-by-label-docker/hema-watch
+wget -O docker-compose.omv.yml https://raw.githubusercontent.com/sappig/sappig/main/docker-compose.omv.yml
+wget -O .env https://raw.githubusercontent.com/sappig/sappig/main/.env.example
+chmod 600 .env
+nano .env
+
+docker compose -f docker-compose.omv.yml pull
+docker compose -f docker-compose.omv.yml up -d
+docker compose -f docker-compose.omv.yml logs -f
+```
+
+Open `http://OMV-IP:8080`. The OMV Compose file uses `ghcr.io/sappig/sappig:latest` and a persistent `hema_data` Docker volume.
+
+For a private GHCR package, authenticate once on OMV:
+
+```bash
+echo 'YOUR_GITHUB_PAT' | docker login ghcr.io -u sappig --password-stdin
+```
+
+A GitHub PAT used only for pulling should have the `read:packages` scope.
+
 ## ntfy mobile setup
 
 1. Install ntfy from the Android or iOS app store.
