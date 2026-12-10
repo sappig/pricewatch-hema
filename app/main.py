@@ -1,10 +1,12 @@
 import logging
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, Form
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel
 
 from .config import settings
 from .db import Database
@@ -29,14 +31,29 @@ app.mount("/static", StaticFiles(directory=base / "static"), name="static")
 templates = Jinja2Templates(directory=base / "templates")
 
 
-@app.on_event("startup")
-def startup():
+class ProductUpdate(BaseModel):
+    enabled: bool | None = None
+    interval_minutes: int | None = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     scheduler.start()
+    try:
+        yield
+    finally:
+        scheduler.stop()
 
 
-@app.on_event("shutdown")
-def shutdown():
-    scheduler.stop()
+app = FastAPI(title="HEMA Price Watcher", version="1.0.0", lifespan=lifespan)
+base = Path(__file__).parent
+app.mount("/static", StaticFiles(directory=base / "static"), name="static")
+templates = Jinja2Templates(directory=base / "templates")
+
+
+class ProductUpdate(BaseModel):
+    enabled: bool | None = None
+    interval_minutes: int | None = None
 
 
 @app.get("/health")
@@ -90,18 +107,19 @@ def remove_product(product_id: int):
 
 
 @app.patch("/api/products/{product_id}")
-def update_product(product_id: int, enabled: bool | None = None, interval_minutes: int | None = None):
+def update_product(product_id: int, update: ProductUpdate):
     fields = []
     values = []
-    if enabled is not None:
-        fields.append("enabled=?"); values.append(int(enabled))
-    if interval_minutes is not None:
-        fields.append("interval_minutes=?"); values.append(max(5, interval_minutes))
+    if update.enabled is not None:
+        fields.append("enabled=?")
+        values.append(int(update.enabled))
+    if update.interval_minutes is not None:
+        fields.append("interval_minutes=?")
+        values.append(max(5, update.interval_minutes))
     if not fields:
         raise HTTPException(422, "No changes supplied")
-    values.append(product_id)
     with DB.connection() as conn:
-        cur = conn.execute(f"UPDATE products SET {', '.join(fields)}, updated_at=? WHERE id=?", values[:-1] + [utc_now_iso(), product_id])
+        cur = conn.execute(f"UPDATE products SET {', '.join(fields)}, updated_at=? WHERE id=?", values + [utc_now_iso(), product_id])
     if not cur.rowcount:
         raise HTTPException(404, "Product not found")
     return {"updated": True}

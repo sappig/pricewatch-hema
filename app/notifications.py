@@ -1,8 +1,8 @@
 import json
 import smtplib
 from email.message import EmailMessage
-
 import requests
+from urllib.parse import quote, urlparse
 
 from .config import settings
 from .utils import format_eur
@@ -21,13 +21,14 @@ class NotificationService:
 
     def _send_ntfy(self, title: str, message: str, click_url: str, tags="bell"):
         server = settings.ntfy_server.rstrip("/")
-        if server.lower().startswith("https://ntfy.sh"):
-            pass
-        elif server.lower().startswith("https://"):
-            pass
-        elif not server.lower().startswith("http://"):
-            raise RuntimeError("NTFY_SERVER must be an HTTP or HTTPS URL")
-        url = server + "/" + settings.ntfy_topic
+        parsed_server = urlparse(server)
+        if parsed_server.scheme not in ("http", "https") or not parsed_server.hostname:
+            raise RuntimeError("NTFY_SERVER must be a valid HTTP or HTTPS URL")
+        if parsed_server.hostname.lower() in ("ntfy.sh", "www.ntfy.sh") and parsed_server.scheme != "https":
+            raise RuntimeError("ntfy.sh requires HTTPS")
+        if not settings.ntfy_topic or any(character.isspace() or character in "/?#" for character in settings.ntfy_topic):
+            raise RuntimeError("NTFY_TOPIC must be configured as a single URL-safe topic name")
+        url = server + "/" + quote(settings.ntfy_topic, safe="-_")
         headers = {
             "Title": title,
             "Priority": settings.ntfy_priority,
@@ -70,6 +71,8 @@ class NotificationService:
                     self._send_email(payload["title"], payload["message"], payload["click"])
                 with self.db.connection() as conn:
                     conn.execute("UPDATE notification_queue SET status='delivered', delivered_at=? WHERE id=?", (utc_now_iso(), row["id"]))
+                    status_column = "ntfy_status" if row["channel"] == "ntfy" else "email_status"
+                    conn.execute(f"UPDATE notification_history SET {status_column}='delivered' WHERE dedupe_key=?", (row["dedupe_key"],))
             except Exception as exc:
                 attempts = row["attempts"] + 1
                 delay = min(3600, 60 * (2 ** min(attempts - 1, 6)))
@@ -78,6 +81,8 @@ class NotificationService:
                 with self.db.connection() as conn:
                     conn.execute("UPDATE notification_queue SET attempts=?, next_attempt_at=?, last_error=? WHERE id=?",
                                  (attempts, next_attempt, str(exc)[:500], row["id"]))
+                    status_column = "ntfy_status" if row["channel"] == "ntfy" else "email_status"
+                    conn.execute(f"UPDATE notification_history SET {status_column}=? WHERE dedupe_key=?", (f"retrying:{attempts}", row["dedupe_key"]))
 
     def _send_email(self, title, message, click_url):
         if not all([settings.smtp_host, settings.smtp_from, settings.smtp_to]):
@@ -88,7 +93,7 @@ class NotificationService:
         email["To"] = settings.smtp_to
         email.set_content(message + "\n\nView product: " + click_url)
         email.add_alternative("<p>" + message.replace("\n", "<br>") + '</p><p><a href="' + click_url + '">View product</a></p>', subtype="html")
-        if settings.smtp_use_tls and settings.smtp_port == 465:
+        if settings.smtp_port == 465:
             server = smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, timeout=20)
         else:
             server = smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=20)

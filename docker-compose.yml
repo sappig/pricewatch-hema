@@ -9,11 +9,12 @@ services:
       TZ: ${TZ:-Europe/Amsterdam}
       DATABASE_PATH: ${DATABASE_PATH:-/data/hema.db}
     ports:
-      - "127.0.0.1:8080:8080"
+      - "3554:3554"
     volumes:
       - hema_data:/data
     security_opt:
       - no-new-privileges:true
+    user: "${PUID:-1000}:${PGID:-100}"
 
 volumes:
   hema_data:

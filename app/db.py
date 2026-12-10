@@ -105,4 +105,5 @@ class Database:
             );
             CREATE INDEX IF NOT EXISTS idx_history_product ON price_history(product_id, checked_at);
             CREATE INDEX IF NOT EXISTS idx_queue_pending ON notification_queue(status, next_attempt_at);
+            CREATE INDEX IF NOT EXISTS idx_notification_dedupe ON notification_history(dedupe_key);
             """)

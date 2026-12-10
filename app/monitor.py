@@ -39,10 +39,19 @@ class Monitor:
                 (data["name"], data["image_url"], str(new_price), str(new_original) if new_original else None,
                  str(data["promotional_price"]) if data["promotional_price"] else None, new_promo,
                  int(new_available), checked_at, checked_at, None, checked_at, product_id))
-            conn.execute("""INSERT INTO price_history(product_id, checked_at, current_price, original_price,
-                promotion_description, availability, check_status) VALUES (?, ?, ?, ?, ?, ?, 'success')""",
-                (product_id, checked_at, str(new_price), str(new_original) if new_original else None,
-                 new_promo, int(new_available)))
+            latest = conn.execute("""SELECT current_price, original_price, promotion_description, availability
+                FROM price_history WHERE product_id=? ORDER BY checked_at DESC LIMIT 1""", (product_id,)).fetchone()
+            state_changed = latest is None or (
+                latest["current_price"] != str(new_price)
+                or (latest["original_price"] or None) != (str(new_original) if new_original else None)
+                or (latest["promotion_description"] or "") != new_promo
+                or bool(latest["availability"]) != new_available
+            )
+            if state_changed:
+                conn.execute("""INSERT INTO price_history(product_id, checked_at, current_price, original_price,
+                    promotion_description, availability, check_status) VALUES (?, ?, ?, ?, ?, ?, 'success')""",
+                    (product_id, checked_at, str(new_price), str(new_original) if new_original else None,
+                     new_promo, int(new_available)))
             conn.execute("INSERT INTO check_history(product_id, checked_at, status, error) VALUES (?, ?, 'success', NULL)", (product_id, checked_at))
 
         if not baseline:

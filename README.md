@@ -37,7 +37,7 @@ docker compose ps
 docker compose logs -f hema-price-watcher
 ```
 
-Open `http://SERVER-IP:8080`. The compose file also binds locally to the OMV host; use `ssh -L 8080:127.0.0.1:8080 user@server-ip` and open `http://127.0.0.1:8080` if no direct LAN binding is desired.
+Open `http://SERVER-IP:3554`. The compose file also binds locally to the OMV host; use `ssh -L 8080:127.0.0.1:8080 user@server-ip` and open `http://127.0.0.1:8080` if no direct LAN binding is desired.
 
 ## Deploy on OpenMediaVault from GHCR
 
@@ -56,7 +56,7 @@ docker compose -f docker-compose.omv.yml up -d
 docker compose -f docker-compose.omv.yml logs -f
 ```
 
-Open `http://OMV-IP:8080`. The OMV Compose file uses `ghcr.io/sappig/sappig:latest` and a persistent `hema_data` Docker volume.
+Open `http://OMV-IP:3554`. The OMV Compose file uses `ghcr.io/sappig/sappig:latest` and a persistent `hema_data` Docker volume.
 
 For a private GHCR package, authenticate once on OMV:
 

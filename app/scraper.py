@@ -61,12 +61,25 @@ class HemaScraper:
         last_error = None
         for attempt in range(4):
             try:
-                response = self.session.get(url, timeout=self.timeout, allow_redirects=True)
-                final_host = (urlparse(response.url).hostname or "").lower()
-                if final_host != "hema.nl" and not final_host.endswith(".hema.nl"):
-                    raise ScrapeError("Redirect left the HEMA domain")
-                response.raise_for_status()
-                return self.parse(response.text, response.url)
+                current_url = url
+                for _ in range(5):
+                    assert_public_url(current_url)
+                    response = self.session.get(current_url, timeout=self.timeout, allow_redirects=False)
+                    if response.is_redirect or response.is_permanent_redirect:
+                        location = response.headers.get("Location")
+                        if not location:
+                            break
+                        current_url = urljoin(current_url, location)
+                        next_host = (urlparse(current_url).hostname or "").lower()
+                        if next_host != "hema.nl" and not next_host.endswith(".hema.nl"):
+                            raise ScrapeError("Redirect left the HEMA domain")
+                        continue
+                    response.raise_for_status()
+                    final_host = (urlparse(current_url).hostname or "").lower()
+                    if final_host != "hema.nl" and not final_host.endswith(".hema.nl"):
+                        raise ScrapeError("Redirect left the HEMA domain")
+                    return self.parse(response.text, current_url)
+                raise ScrapeError("Too many redirects")
             except requests.RequestException as exc:
                 last_error = exc
                 time.sleep((2 ** attempt) + random.uniform(0.1, 0.8))
@@ -141,8 +154,7 @@ def extract_promotion_text(soup: BeautifulSoup) -> str:
     for element in soup.find_all(["span", "div", "p"]):
         text = " ".join(element.get_text(" ", strip=True).split())
         if text and patterns.search(text) and not any(noise in text.lower() for noise in ("thuisbezorgd", "bezorging", "verzending", "nieuwsbrief", "schrijf je", "gratis afhalen", "altijd op de hoogte")):
-            if len(text) <= 200:
-                candidates.append(text)
+            candidates.append(text)
     unique = []
     for text in candidates:
         if text not in unique:

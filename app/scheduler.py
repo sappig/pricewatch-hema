@@ -1,10 +1,11 @@
 import random
 from apscheduler.schedulers.background import BackgroundScheduler
+from .config import settings
 
 
 class ProductScheduler:
     def __init__(self, db, monitor, interval_minutes=60):
-        self.scheduler = BackgroundScheduler(timezone="Europe/Amsterdam")
+        self.scheduler = BackgroundScheduler(timezone=settings.tz)
         self.db = db
         self.monitor = monitor
         self.interval_minutes = interval_minutes
