@@ -2,7 +2,7 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/* \
-    && groupadd -r hema -g 1000 && useradd -r -u 1000 -g hema -d /app -m hema
+    && groupadd -r hema -g 100 && useradd -r -u 1000 -g hema -d /app -m hema
 
 WORKDIR /app
 COPY requirements.txt .

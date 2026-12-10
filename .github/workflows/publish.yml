@@ -32,3 +32,4 @@ jobs:
           tags: |
             ghcr.io/sappig/sappig:latest
             ghcr.io/sappig/sappig:${{ github.sha }}
+            ghcr.io/sappig/sappig:amd64

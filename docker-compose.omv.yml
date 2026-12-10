@@ -1,6 +1,6 @@
 services:
   hema-price-watcher:
-    image: ghcr.io/sappig/sappig:latest
+    image: ghcr.io/sappig/sappig:amd64
     container_name: hema-price-watcher
     restart: unless-stopped
     env_file:
@@ -8,6 +8,8 @@ services:
     environment:
       TZ: ${TZ:-Europe/Amsterdam}
       DATABASE_PATH: /data/hema.db
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-100}
     ports:
       - "3554:3554"
     volumes:
@@ -15,6 +17,8 @@ services:
     security_opt:
       - no-new-privileges:true
     user: "${PUID:-1000}:${PGID:-100}"
+    platform: linux/amd64
+    pull_policy: always
 
 volumes:
   hema_data:

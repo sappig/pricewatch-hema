@@ -120,3 +120,7 @@ py -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
 .\.venv\Scripts\python -m pytest -q
 ```
+
+## Important Note for OMV Users
+
+When deploying on OpenMediaVault (OMV), ensure that you are using the prebuilt image from `ghcr.io/sappig/sappig:latest`. Do not attempt to build the image from the Dockerfile, as this is not supported and may result in a non-functional setup. Always pull the latest image and follow the deployment instructions carefully.
