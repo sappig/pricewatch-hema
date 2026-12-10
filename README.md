@@ -124,3 +124,14 @@ py -m venv .venv
 ## Important Note for OMV Users
 
 When deploying on OpenMediaVault (OMV), ensure that you are using the prebuilt image from `ghcr.io/sappig/sappig:latest`. Do not attempt to build the image from the Dockerfile, as this is not supported and may result in a non-functional setup. Always pull the latest image and follow the deployment instructions carefully.
+
+The container entrypoint repairs ownership of the named `/data` volume automatically for UID `1000` and GID `100` before starting. The app does not run as root.
+
+On OMV, after updating the Compose file:
+
+```bash
+cd /srv/dev-disk-by-label-docker/hema-watch
+docker compose pull
+docker compose up -d --force-recreate --no-build
+docker compose logs -f hema-price-watcher
+```

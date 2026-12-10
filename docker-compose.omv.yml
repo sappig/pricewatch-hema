@@ -6,6 +6,8 @@ services:
     env_file:
       - .env
     environment:
+      PUID: "1000"
+      PGID: "100"
       TZ: Europe/Amsterdam
       DATABASE_PATH: /data/hema.db
     ports:
@@ -14,7 +16,6 @@ services:
       - hema_data:/data
     security_opt:
       - no-new-privileges:true
-    user: "1000:100"
 
 volumes:
   hema_data:
