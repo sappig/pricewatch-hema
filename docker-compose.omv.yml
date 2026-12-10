@@ -6,19 +6,15 @@ services:
     env_file:
       - .env
     environment:
-      TZ: ${TZ:-Europe/Amsterdam}
+      TZ: Europe/Amsterdam
       DATABASE_PATH: /data/hema.db
-      PUID: ${PUID:-1000}
-      PGID: ${PGID:-100}
     ports:
       - "3554:3554"
     volumes:
       - hema_data:/data
     security_opt:
       - no-new-privileges:true
-    user: "${PUID:-1000}:${PGID:-100}"
-    platform: linux/amd64
-    pull_policy: always
+    user: "1000:100"
 
 volumes:
   hema_data:
