@@ -1,0 +1,19 @@
+services:
+  hema-price-watcher:
+    image: ghcr.io/sappig/sappig:latest
+    container_name: hema-price-watcher
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      TZ: ${TZ:-Europe/Amsterdam}
+      DATABASE_PATH: /data/hema.db
+    ports:
+      - "8080:8080"
+    volumes:
+      - hema_data:/data
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  hema_data:

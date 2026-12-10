@@ -1,0 +1,10 @@
+const formatEuro=v=>v==null?'n/a':'€'+Number(v).toFixed(2).replace('.',',');
+async function api(url,options={}){const r=await fetch(url,options);if(!r.ok)throw new Error(await r.text());return r.json()}
+function toast(text){const el=document.getElementById('toast');el.textContent=text;el.style.display='block';setTimeout(()=>el.style.display='none',3500)}
+async function addProduct(e){e.prevent.preventDefault();const f=e.target,d=new FormData(f);try{await api('/api/products',{method:'POST',body:d});f.reset();toast('Product added');location.reload()}catch(e){toast(e.message)}}
+async function removeProduct(id){if(!confirm('Remove this product?'))return;await api('/api/products/'+id,{method:'DELETE'});location.reload()}
+async function checkProduct(id){try{await api('/api/products/'+id+'/check',{method:'POST'});toast('Check completed');location.reload()}catch(e){toast(e.message)}}
+async function toggleProduct(id,enabled){await api('/api/products/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled})});toast('Monitoring updated')}
+async function testNtfy(){try{await api('/api/ntfy/test',{method:'POST'});toast('Notification accepted or queued')}catch(e){toast(e.message)}}
+async function showHistory(id){const d=await api('/api/products/'+id+'/history');const canvas=document.getElementById('historyChart');const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);const rows=d.history.slice().reverse().filter(r=>r.current_price);const values=rows.map(r=>Number(r.current_price));if(!values.length)return toast('No successful history yet');ctx.strokeStyle='#d91f26';ctx.lineWidth=3;ctx.beginPath();values.forEach((v,i)=>{const x=20+i*(canvas.width-40)/Math.max(1,values.length-1);const lo=Math.min(...values),hi=Math.max(...values);const y=canvas.height-30-(v-lo)/(hi-lo||1)*(canvas.height-60);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();toast(rows.length+' successful checks')}
+document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggleProduct(b.dataset.toggle,!b.checked));});
