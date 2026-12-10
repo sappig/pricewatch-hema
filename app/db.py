@@ -5,7 +5,10 @@ from pathlib import Path
 
 class Database:
     def __init__(self, path: str):
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        parent = Path(path).parent
+        parent.mkdir(parents=True, exist_ok=True)
+        if not parent.exists():
+            raise RuntimeError(f"Database directory does not exist: {parent}")
         self.path = path
         self.init()
 

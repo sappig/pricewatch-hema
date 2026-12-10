@@ -13,9 +13,7 @@ services:
     ports:
       - "3554:3554"
     volumes:
-      - hema_data:/data
+      - /srv/dev-disk-by-uuid-3d2a95e2-00dc-457b-956f-a6914dc44a9e/SSD/Hema:/data
     security_opt:
       - no-new-privileges:true
-
-volumes:
-  hema_data:
+    user: "1000:100"
