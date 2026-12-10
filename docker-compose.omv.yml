@@ -1,17 +1,18 @@
 services:
   hema-price-watcher:
-    image: ghcr.io/sappig/sappig:amd64
+    image: ghcr.io/sappig/pricewatch-hema:amd64
     container_name: hema-price-watcher
     restart: unless-stopped
+    runtime: runc
     env_file:
       - .env
     environment:
-      PUID: "1000"
-      PGID: "100"
-      TZ: Europe/Amsterdam
-      DATABASE_PATH: /data/hema.db
+      - PUID=1000
+      - PGID=100
+      - TZ=Europe/Amsterdam
+      - DATABASE_PATH=/data/hema.db
     ports:
-      - "3554:3554"
+      - 3554:3554
     volumes:
       - /srv/dev-disk-by-uuid-3d2a95e2-00dc-457b-956f-a6914dc44a9e/SSD/Hema:/data
     security_opt:
