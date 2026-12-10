@@ -140,7 +140,7 @@ def extract_promotion_text(soup: BeautifulSoup) -> str:
             candidates.append(text)
     for element in soup.find_all(["span", "div", "p"]):
         text = " ".join(element.get_text(" ", strip=True).split())
-        if text and patterns.search(text) and not any(noise in text.lower() for noise in ("thuisbezorgd", "bezorging", "verzending")):
+        if text and patterns.search(text) and not any(noise in text.lower() for noise in ("thuisbezorgd", "bezorging", "verzending", "nieuwsbrief", "schrijf je", "gratis afhalen", "altijd op de hoogte")):
             if len(text) <= 200:
                 candidates.append(text)
     unique = []
